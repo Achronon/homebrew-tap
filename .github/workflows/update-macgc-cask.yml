@@ -1,0 +1,45 @@
+name: Update macgc cask
+
+# Self-contained cask updater, the same pattern as update-formula.yml: org policy disables deploy keys and cross-repo
+# PATs, so MacGC's release script does not push here. It dispatches this workflow after publishing, and the hourly cron
+# catches anything missed. The script reads MacGC's public appcast, downloads the newest DMG, checks its length and
+# EdDSA signature, and rewrites version and sha256 in Casks/macgc.rb. The push uses the repo-scoped GITHUB_TOKEN; no
+# secrets are needed.
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-macgc-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the updater against a fixture appcast
+        run: bash .github/scripts/test-update-macgc-cask.sh
+
+      - name: Bump the cask to the newest MacGC release
+        id: bump
+        run: bash .github/scripts/update-macgc-cask.sh
+
+      - name: Commit and push
+        if: steps.bump.outputs.version != ''
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/macgc.rb
+          if git diff --cached --quiet; then
+            echo "No cask changes."
+            exit 0
+          fi
+          git commit -m "macgc ${{ steps.bump.outputs.version }}"
+          git push origin HEAD:main
