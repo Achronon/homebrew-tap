@@ -1,6 +1,6 @@
 cask "macgc" do
-  version "0.2.0"
-  sha256 "5c6afe1312c6d5e7ba92f337dd6ae3e235e3df8419a01ec60bfb67c0cca2d9e5"
+  version "0.2.1"
+  sha256 "cf0fd7c108b1266977bf24cbdd63a36c3ce15a5f1ecbd29e65413b85cd2e230b"
 
   url "https://macgc.pages.dev/download/MacGC-#{version}.dmg"
   name "MacGC"
